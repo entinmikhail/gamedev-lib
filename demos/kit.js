@@ -64,6 +64,9 @@
   };
 
   GDL.plural = (n, one, few, many) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a > 1 && a < 5 && (b < 12 || b > 14) ? few : many; };
+  // Кнопка запуска стоит под сценой: на телефоне возвращаем сцену на экран, если она ушла за край
+  GDL.showStage = root => { if (root.querySelector('.stage').getBoundingClientRect().top < 56) root.scrollIntoView({ behavior: GDL.calm() ? 'auto' : 'smooth', block: 'start' }); };
+
   GDL.calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 
   // Лис. Точка (x, y) между ступнями, рост около 17 единиц.

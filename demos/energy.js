@@ -78,7 +78,7 @@
       note.textContent = v.on ? `Пустой запас наполнится за ${time}. В сутки игрок получит не больше ${Math.round(1440 / v.regen)} единиц, один уровень стоит одну.` : 'Играть можно сколько угодно.';
     });
     ui.set({});
-    go.onclick = start;
+    go.onclick = () => { GDL.showStage(root); start(); };
     return { preset: v => { ui.set(v); start(); }, debug: { get sim() { return sim; }, tick }, destroy: S.destroy };
   };
 })();

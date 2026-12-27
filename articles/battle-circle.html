@@ -1,0 +1,63 @@
+<p>Бэтмен стоит в кольце из восьми бандитов, а бьют его по одному. Если бы они напали разом, бой закончился бы за секунду. Поэтому враги ждут разрешения, а игра старается, чтобы ты этого не заметил.</p>
+<div class="try"><p>Над врагом с правом на удар горит жетон. Подерись, когда жетон один, а потом раздай их всем.</p><button type="button" class="btn main" data-preset='{"tokens":1,"show":true,"steal":false}'>Один жетон</button><button type="button" class="btn" data-preset='{"tokens":8,"show":true,"steal":false}'>Восемь жетонов</button></div>
+
+<h2>Круг, в котором ждут очереди</h2>
+<p>Приём называют кругом боя. Кеннет Бэкус в <a href="https://code.tutsplus.com/battle-circle-ai-let-your-player-feel-like-theyre-fighting-lots-of-enemies--gamedev-13535t">разборе для Tuts+</a> прямо пишет, что это иллюзия: ощущение драки с толпой без её настоящей сложности. Работает он так:</p>
+<ol>
+  <li>Враг идёт к игроку, пока не дойдёт до границы круга.</li>
+  <li>Там он кружит, держится подальше от соседей и время от времени просит разрешения ударить.</li>
+  <li>Разрешили: подбегает, замахивается, бьёт. Отказали: ещё секунду-другую ходит боком.</li>
+</ol>
+<p>Число одновременных ударов решает почти всё. Бэкус замечает, что давление с ним растёт не плавно, а взрывом. Проверь в демке: разница между одним и тремя жетонами больше, чем кажется на бумаге.</p>
+
+<h2>Жетоны в DOOM</h2>
+<p>В DOOM 2016 года право на атаку это <a href="https://www.gamedeveloper.com/design/cyber-demons-the-ai-of-doom-2016-">жетон, и их число ограничено</a>. У ближних, дальних и заряженных атак свои наборы. Демон берёт жетон, бьёт и возвращает. Чем выше сложность, тем больше жетонов в игре. Самих демонов для этого переписывать не нужно.</p>
+<pre><code>function wantsToAttack(enemy) {
+  const pool = tokens[enemy.attackType];          // ближние и дальние считаются отдельно
+  if (pool.free &gt; 0) return pool.give(enemy);
+
+  const worst = pool.holders.filter(h =&gt; !h.windingUp).sort(byPosition).at(-1);
+  if (worst &amp;&amp; score(enemy) &gt; score(worst) + MARGIN) {
+    pool.takeBack(worst);                         // у меня позиция лучше
+    return pool.give(enemy);
+  }
+  return false;                                   // кружим дальше
+}
+
+// жетон возвращаем всегда: после удара, при оглушении и при смерти</code></pre>
+
+<h2>Воровство жетонов</h2>
+<p>У простой очереди есть беда. Жетон достался врагу у тебя за спиной, он бежит через всю арену, а тот, что стоит прямо перед тобой, глупо смотрит. Поэтому демоны в DOOM умеют <a href="https://www.gamedeveloper.com/design/cyber-demons-the-ai-of-doom-2016-">отбирать жетон друг у друга</a>, если стоят удобнее.</p>
+<div class="try"><p>Оставь один жетон и разреши его отбирать. Смотри, как он перескакивает к тому, кто ближе и перед лицом.</p><button type="button" class="btn main" data-preset='{"tokens":1,"show":true,"steal":true}'>Разрешить воровство</button><button type="button" class="btn" data-preset='{"tokens":2,"show":false,"steal":true}'>Спрятать жетоны</button></div>
+<p>Без подсказок над головами та же драка выглядит живой. В этом и смысл: игрок видит злую толпу, а не очередь в кассу.</p>
+
+<h2>Правила хорошей толпы</h2>
+<p>В <a href="https://gamedeveloper.com/design/enemy-design-and-enemy-ai-for-melee-combat-systems">большом разборе ближнего боя на Game Developer</a> дизайнеры описывают похожие договорённости в разных играх:</p>
+<ul>
+  <li>в среднем одна атака раз в две-три секунды;</li>
+  <li>пока игрок шатается от прошлого удара, его не добивают;</li>
+  <li>из-за края экрана почти никогда не бьют;</li>
+  <li>в God of War 3 враги стараются не вставать между героем и камерой;</li>
+  <li>в Aztez напасть могут несколько врагов сразу, но только разными видами атак, которые бьют в разные места.</li>
+</ul>
+
+<h2>Когда очередь не нужна</h2>
+<p>Приём подходит не всем. Бэкус противопоставляет <a href="https://code.tutsplus.com/battle-circle-ai-let-your-player-feel-like-theyre-fighting-lots-of-enemies--gamedev-13535t">«киношный» круг</a> из Batman: Arkham Asylum и Assassin's Creed и «опасный» из Dark Souls, где толпа действительно наваливается. А в The Last of Us бой <a href="https://gamedeveloper.com/design/enemy-design-and-enemy-ai-for-melee-combat-systems">рассчитан на одного-двух противников</a>, и трое уже должны пугать.</p>
+
+<h2>Вехи приёма</h2>
+<ol class="time">
+  <li><b class="y">1998</b><p>В Half-Life, если врагов больше двух, <a href="https://kotaku.com/game-developers-explain-some-of-their-favorite-ways-to-1798749279">атакуют только двое</a>. Остальные бегают и делают вид, что обходят тебя.</p></li>
+  <li><b class="y">2009</b><p>Выходит Batman: Arkham Asylum, и <a href="https://code.tutsplus.com/battle-circle-ai-let-your-player-feel-like-theyre-fighting-lots-of-enemies--gamedev-13535t">драка в кольце врагов</a> становится образцом для подражания.</p></li>
+  <li><b class="y">2013</b><p>В сборнике Game AI Pro появляется глава <a href="https://www.taylorfrancis.com/books/9780429100277/chapters/10.1201/b16725-34">«Beyond the Kung-Fu Circle»</a> о гибком управлении атаками толпы.</p></li>
+  <li><b class="y">2016</b><p>DOOM <a href="https://www.gamedeveloper.com/design/cyber-demons-the-ai-of-doom-2016-">добавляет воровство жетонов</a>.</p></li>
+</ol>
+<p>Какая игра поставила врагов в очередь первой, подтвердить не удалось.</p>
+
+<h2>Сделай свою очередь</h2>
+<ul>
+  <li>Начни с двух жетонов и крути только это число. Оно сильнее влияет на сложность, чем урон.</li>
+  <li>Займи тех, кто ждёт: пусть кружат, дразнят, перехватывают оружие. Стоящий столбом враг выдаёт фокус.</li>
+  <li>Обязательно возвращай жетон, если врага оглушили или убили. Иначе однажды толпа навсегда застынет.</li>
+  <li>Показывай замах. Очередь честная, только если игрок видит, чей сейчас ход.</li>
+</ul>
+<p>О других добрых обманах есть <a href="#hidden-lies">статья со скрытой перестрелкой</a>.</p>
