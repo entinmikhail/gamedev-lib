@@ -1,0 +1,58 @@
+<p>Ты выжил с последней каплей здоровья, развернулся и победил. Скорее всего, игра тебе помогла и промолчала. В сентябре 2017 года разработчики начали признаваться в таких обманах в Twitter, и список вышел длинным.</p>
+<div class="try"><p>В демке два раунда. В одном правила честные, в другом игра тайно подыгрывает. Сыграй оба и угадай, где тебя обманули. А потом включай обманы по одному.</p><button type="button" class="btn main" data-preset='{"miss":false,"grace":false,"sliver":false,"pair":false}'>Играть совсем честно</button><button type="button" class="btn" data-preset='{"miss":true,"grace":true,"sliver":true,"pair":true}'>Включить все обманы</button></div>
+
+<h2>Первый выстрел всегда мимо</h2>
+<p>В BioShock враг, который только что тебя заметил, <a href="https://gamedeveloper.com/design/tricks-of-the-trade-devs-reveal-how-their-games-fool-players">нарочно промахивается</a>. Об этом рассказал Кен Левин. Свист пули предупреждает, что ты под огнём, и даёт время повернуться. Умереть от выстрела, которого не видел, обидно, а услышать промах страшно и весело.</p>
+<div class="try"><p>Включи только этот обман и следи за первой пулей каждого врага.</p><button type="button" class="btn main" data-preset='{"miss":true,"grace":false,"sliver":false,"pair":false}'>Только промах</button></div>
+
+<h2>Чудесное спасение</h2>
+<p>Там же, в BioShock, удар, который должен был тебя убить, <a href="https://gamedeveloper.com/design/tricks-of-the-trade-devs-reveal-how-their-games-fool-players">даёт одну-две секунды неуязвимости</a>. Дизайнер Пол Хелквист объяснил зачем: чтобы чаще случались моменты «еле выжил». Игрок потом рассказывает о них друзьям, а про неуязвимость не догадывается.</p>
+<p>В Assassin's Creed и Doom похожий приём спрятан в полоске: <a href="https://www.pcgamer.com/developers-share-their-hidden-mechanics-on-twitter/">последний кусочек здоровья прочнее остальных</a>. Полоска врёт в пользу драмы.</p>
+<div class="try"><p>В демке последние 20% здоровья держат вдвое больше урона, а смертельная пуля один раз за бой оставляет тебя в живых.</p><button type="button" class="btn main" data-preset='{"miss":false,"grace":true,"sliver":true,"pair":false}'>Только спасение</button></div>
+
+<h2>Вежливая толпа</h2>
+<p>В первой Half-Life, если врагов больше двух, <a href="https://kotaku.com/game-developers-explain-some-of-their-favorite-ways-to-1798749279">нападают только двое</a>. Остальные бегают по случайным точкам и выкрикивают что-нибудь умное вроде «захожу с фланга». Игрок слышит тактику и достраивает её сам. Подробнее об этом есть <a href="#battle-circle">отдельная статья с дракой</a>.</p>
+<pre><code>function fire(enemy, player) {
+  if (enemy.shots++ === 0) return shootAt(missNear(player));   // предупредить
+  if (attackersNow() &gt;= 2) return pretendToFlank(enemy);        // не толпиться
+  shootAt(player);
+}
+
+function hurt(player, damage) {
+  if (player.hp &lt;= 20) damage /= 2;                             // прочный остаток
+  if (damage &gt;= player.hp &amp;&amp; !player.savedOnce) {
+    player.savedOnce = true;
+    player.hp = 1;
+    player.safeFor(1.5);                                        // «еле выжил»
+    return;
+  }
+  player.hp -= damage;
+}</code></pre>
+
+<h2>Коллекция признаний</h2>
+<ul>
+  <li><b>System Shock:</b> последняя пуля в обойме <a href="https://www.pcgamer.com/developers-share-their-hidden-mechanics-on-twitter/">бьёт вдвое сильнее</a>.</li>
+  <li><b>BioShock 2:</b> Большие Папочки <a href="https://kotaku.com/game-developers-explain-some-of-their-favorite-ways-to-1798749279">идут медленнее</a>, пока ты на них не смотришь.</li>
+  <li><b>Gears of War:</b> новичок, который ещё никого не убил в сетевой игре, <a href="https://www.pcgamer.com/enemies-in-spec-ops-the-line-never-actually-throw-grenades-and-other-game-design-secrets">получает прибавку к урону</a>.</li>
+  <li><b>Fable 2:</b> потерявшаяся собака <a href="https://kotaku.com/game-developers-explain-some-of-their-favorite-ways-to-1798749279">появляется за кадром</a> и прибегает к тебе.</li>
+  <li><b>Firewatch:</b> молчание в диалоге <a href="https://gamedeveloper.com/design/tricks-of-the-trade-devs-reveal-how-their-games-fool-players">тоже считается ответом</a>, и собеседница на него реагирует.</li>
+  <li><b>Hi Octane:</b> у машин разные характеристики на экране, а <a href="https://gamedeveloper.com/design/appreciating-the-magic-and-power-of-hidden-game-mechanics">едут они одинаково</a>.</li>
+</ul>
+
+<h2>Как об этом заговорили</h2>
+<ol class="time">
+  <li><b class="y">2017</b><p>1 сентября дизайнер Дженнифер Шерл спрашивает в Twitter о скрытых механиках. Отвечают авторы BioShock, Firewatch, Half-Life и других игр, а журналисты <a href="https://www.pcgamer.com/developers-share-their-hidden-mechanics-on-twitter/">собирают ответы</a>.</p></li>
+  <li><b class="y">2018</b><p>На GDC Шерл превращает эту ветку в <a href="https://gamedeveloper.com/design/appreciating-the-magic-and-power-of-hidden-game-mechanics">доклад</a> и сравнивает геймдизайн с фокусами.</p></li>
+</ol>
+
+<h2>Где заканчивается фокус</h2>
+<p>Часть игроков, узнав правду, <a href="https://gamedeveloper.com/design/appreciating-the-magic-and-power-of-hidden-game-mechanics">почувствовала себя обманутой</a>. Обиднее всего ложь, которая работает против тебя: например, соперники в Mario Kart, которые всегда догоняют. И ложь в угрозах опасна. Hellblade предупреждает, что частые смерти сотрут сохранение, но <a href="https://kotaku.com/game-developers-explain-some-of-their-favorite-ways-to-1798749279">это оказалось неправдой</a>.</p>
+
+<h2>Если решил соврать игроку</h2>
+<ul>
+  <li>Ври в его пользу и так, чтобы победа осталась его. Он должен думать «я смог», а не «мне дали».</li>
+  <li>Ограничь помощь. Спасение от смерти в каждом бою быстро заметят.</li>
+  <li>Не ври там, где люди соревнуются. В сетевой игре подарок одному это кража у другого.</li>
+  <li>Веди журнал обманов для себя, как в демке. Иначе при настройке баланса ты сам запутаешься, кто победил.</li>
+</ul>
+<p>Самый известный добрый обман разобран в <a href="#coyote">статье про Coyote Time</a>.</p>
