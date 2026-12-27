@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Gamedev lib</title>
+<meta name="claude:search" content="Библиотека игровых механик на русском: интерактивные статьи о том, как устроены приёмы в играх. Читатель выбирает тему, читает историю приёма со ссылками и сам трогает демку: проминает снег, прыгает в мини-платформере, крутит пинг в сетевой арене. Есть закрытая админка с карточками идей для свайпов и апрувом статей. Яркие плакатные блоки, снег на закате.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Golos+Text:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<header class="top"><a class="logo" href="#home">gamedev lib</a><nav><a href="#home" data-topics>Темы</a><a href="#admin" id="nav-admin" hidden>Админка</a></nav></header>
+
+<main id="home" hidden>
+  <section class="hero">
+    <div class="snow"></div>
+    <div class="words"><h1>Как устроены игры</h1><p>Механики, графика и сеть: откуда взялся приём, как он работает и в каких играх его искать. Каждый можно потрогать.</p></div>
+    <p class="hint">Проведи по снегу</p>
+  </section>
+  <section class="topics" id="topics">
+    <div class="wrap pick"><h2>Что посмотреть</h2><div class="chips" role="group" aria-label="Раздел"></div></div>
+    <div class="cards"></div>
+  </section>
+</main>
+
+<main id="article" hidden></main>
+<main id="admin" hidden></main>
+
+<footer><div class="wrap"><b>gamedev lib</b><p>У каждого факта из истории есть ссылка на источник. Если надёжного источника не нашлось, в статье так и написано.</p></div></footer>
+
+<script src="js/main.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>

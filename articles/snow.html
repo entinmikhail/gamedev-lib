@@ -1,0 +1,49 @@
+<p>Снег в играх выглядит мягким, но внутри там нет ни снежинок, ни физики. Есть ровная поверхность и невидимая картинка, в которой записано, где и насколько она продавлена. Прошёл персонаж, на картинке появилось пятно, и поверхность в этом месте опустилась.</p>
+<div class="try"><p>Нажми, протопчи дорожку и посмотри, что игра на самом деле хранит о твоих следах: синее вдавлено, рыжее выдавлено вверх.</p><button type="button" class="btn main" data-preset='{"view":"1","tool":"boots","pitch":70}'>Показать карту высот</button></div>
+
+<h2>Как это работает</h2>
+<ol class="steps">
+  <li><svg viewBox="0 0 230 110" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M0 84h230v26H0z" fill="#c9bfff"/><path d="M92 84V40h16l3 26q26 4 27 18z" fill="#d23a22"/><path d="M115 106V94m-34 12V94m68 12V94" stroke="#3b2bb0" stroke-width="4"/><path d="M75 98l6-7 6 7zm34 0 6-7 6 7zm34 0 6-7 6 7z" fill="#3b2bb0"/></svg><b>Смотрим снизу</b>Камера без перспективы стоит под снегом и видит только то, что в него погрузилось: подошвы, лапы, колёса.</li>
+  <li><svg viewBox="0 0 230 110" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M60 8h110v94H60z" fill="#3b2bb0"/><ellipse cx="96" cy="66" rx="12" ry="22" fill="#fff"/><ellipse cx="134" cy="42" rx="12" ry="22" fill="#fff" opacity=".45"/></svg><b>Копим в карту высот</b>Увиденное дописывается в текстуру. Старые следы не стираются, края слегка размываются.</li>
+  <li><svg viewBox="0 0 230 110" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M0 50h64q14-16 26 0 24 44 50 0 12-16 26 0h64v60H0z" fill="#c9bfff"/><path d="M0 50h64q14-16 26 0 24 44 50 0 12-16 26 0h64" fill="none" stroke="#3b2bb0" stroke-width="4"/><g fill="#3b2bb0"><circle cx="30" cy="50" r="5"/><circle cx="77" cy="42" r="5"/><circle cx="115" cy="72" r="5"/><circle cx="153" cy="42" r="5"/><circle cx="200" cy="50" r="5"/></g></svg><b>Сдвигаем вершины</b>Видеокарта режет поверхность на мелкие треугольники и опускает каждую вершину на глубину из карты.</li>
+  <li><svg viewBox="0 0 230 110" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M0 60q50-22 115-4t115-6v60H0z" fill="#c9bfff"/><g fill="#3b2bb0"><circle cx="40" cy="22" r="4"/><circle cx="84" cy="36" r="4"/><circle cx="124" cy="16" r="4"/><circle cx="166" cy="34" r="4"/><circle cx="202" cy="18" r="4"/></g></svg><b>Засыпаем обратно</b>Каждый кадр карта становится чуть ближе к нулю, и следы понемногу исчезают.</li>
+</ol>
+<p>В этой демке карта 320 на 320 точек, и считает её процессор, чтобы всё шло на любом телефоне. В больших играх этим занимается видеокарта. Борт вокруг следа здесь сделан так: снег, вынутый из ямы, частично раскладывается кольцом рядом.</p>
+
+<h2>Зачем двигать геометрию</h2>
+<p>Самый дешёвый способ нарисовать след вообще не трогает форму. Меняется только освещение, будто ямка есть. Сверху обман почти не виден, а под острым углом поверхность оказывается плоской.</p>
+<div class="try"><p>Сравни: свет и тени те же самые, но снег плоский, как стол.</p><button type="button" class="btn main" data-preset='{"geo":false,"view":"0","pitch":16}'>Выключить геометрию</button><button type="button" class="btn" data-preset='{"geo":true,"view":"0","pitch":16}'>Вернуть обратно</button></div>
+
+<h2>Как приём развивался</h2>
+<ol class="time">
+  <li><b class="y">1998</b><p>В Metal Gear Solid следы на снегу уже часть игры: охранник <a href="https://gamemechanics.org/patterns/footprints">замечает отпечатки Снейка и идёт по ним</a>.</p></li>
+  <li><b class="y">2000</b><p>Танковая аркада Tread Marks выходит с <a href="https://en.wikipedia.org/wiki/Tread_Marks">полностью деформируемой землёй</a>. Это не снег, но идея та же: менять поверхность прямо во время игры.</p></li>
+  <li><b class="y">2012</b><p>В Assassin’s Creed III землю <a href="https://game.watch.impress.co.jp/docs/news/593983.html">дублируют, поднимают на десятки сантиметров</a> и продавливают цилиндром там, где идёт персонаж. Ноги при этом стоят на настоящей земле под снегом.</p></li>
+  <li><b class="y">2013</b><p>Batman: Arkham Origins снимает следы камерой из-под снега. В <a href="https://www.slideshare.net/colinbb/gdc2014-deformable-snow-rendering-in-batman-arkham-origins">докладе на GDC 2014</a> есть цифры: карта не больше 512 точек по стороне, около 2 МБ памяти и меньше миллисекунды на PS3 и Xbox 360. На ПК поверхность двигает тесселяция, на консолях глубину имитирует шейдер.</p></li>
+  <li><b class="y">2015</b><p>Rise of the Tomb Raider <a href="https://www.taylorfrancis.com/books/9780203705179/chapters/10.1201/b22483-18">отделяет расчёт следа от геометрии снега</a>. Форма ямы и борта восстанавливается уже при отрисовке, а сам приём <a href="https://history.siggraph.org/wp-content/uploads/2022/10/2015-Talks-Michels_Labs-R_D-Rendering-Techniques-in-Rise-of-the-Tomb-Raider.pdf">не зависит от того, какая под ним сетка</a>.</p></li>
+  <li><b class="y">2017</b><p>В Horizon Zero Dawn проминающийся снег <a href="https://blog.playstation.com/2024/10/17/horizon-zero-dawn-remastered-a-deep-dive-into-its-enhancements/">появляется вместе с дополнением The Frozen Wilds</a>. В ремастере 2024 года он есть и за пределами этой области.</p></li>
+  <li><b class="y">2022</b><p>God of War Ragnarök отказывается от экранного параллакса, который использовала первая часть, и <a href="https://80.lv/articles/santa-monica-s-senior-programmer-on-how-god-of-war-ragnar-k-s-snow-system-was-made">переходит на настоящую геометрию</a>. Так пропали искажения, которые в старом способе было не убрать.</p></li>
+</ol>
+<p>Какая игра была самой первой, я не нашёл: надёжного источника на это нет. Поэтому список начинается с самых ранних примеров, которые удалось подтвердить.</p>
+
+<h2>Где посмотреть</h2>
+<ul>
+  <li>Red Dead Redemption 2: люди и животные <a href="https://gamemechanics.org/patterns/footprints">оставляют следы в снегу и грязи</a>, а снег <a href="https://gamingbolt.com/15-tiny-but-amazing-red-dead-redemption-2-details-you-need-to-see/12">по-разному реагирует на пешего и на всадника</a>.</li>
+  <li>Batman: Arkham Origins: крыши и улицы Готэма.</li>
+  <li>Rise of the Tomb Raider: глубокие борозды за Ларой.</li>
+  <li>God of War Ragnarök и Horizon Zero Dawn Remastered: современный вариант с плотной геометрией.</li>
+</ul>
+
+<h2>Если делаешь сам</h2>
+<ul>
+  <li>Не гонись за разрешением карты. В докладе про Batman прямо сказано, что с низким снег выглядит лучше: края получаются мягче.</li>
+  <li>Двигай карту вместе с игроком. На весь мир её не хватит, а следы за спиной мало кто проверяет.</li>
+  <li>Пересчитывай нормали по той же карте. Без этого яма есть, а свет на ней лежит, как на ровном месте.</li>
+  <li>Добавь борт. Попробуй сдвинуть его в демке на ноль, и снег сразу станет похож на пластилин.</li>
+</ul>
+<pre><code>// вершинный шейдер: опускаем снег по карте
+float d = texture(deformMap, worldPos.xz / fieldSize + 0.5).r;
+worldPos.y += snowDepth + d;          // d &lt; 0 внутри следа
+
+// каждый кадр: снегопад понемногу лечит следы
+d = min(d + refillSpeed * dt, 0.0);</code></pre>
