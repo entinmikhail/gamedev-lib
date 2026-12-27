@@ -34,6 +34,7 @@ footer{background:#22193f;color:#f3eefb}footer .wrap{padding-block:36px;display:
 .go{margin-top:auto;background:#fff;color:#22193f}
 .card.small .art{height:150px}
 .f-snow{background:var(--snow);color:#fff}.f-coyote{background:var(--coyote);color:#2a1430}.f-netcode{background:var(--netcode);color:#fff}
+.f-mobile-energy{background:#14705f;color:#fff}.f-hitstop{background:#ff9b8a;color:#2a1430}.f-noita-pixels{background:#8a2a6b;color:#fff}.f-rollback{background:#1b5fae;color:#fff}.f-l4d-director{background:#ffcf33;color:#22193f}
 .none{padding-block:40px}
 
 .head{padding-bottom:clamp(20px,3vw,40px)}.head>.wrap{padding-block:clamp(22px,4vw,44px) 22px;display:grid;gap:12px;max-width:1100px}
@@ -66,6 +67,7 @@ footer{background:#22193f;color:#f3eefb}footer .wrap{padding-block:36px;display:
 .stick{flex:none;width:124px;height:124px;border-radius:50%;background:#43367a;touch-action:none;}.pads>.stick{display:grid!important;place-content:center}.stick i{width:52px;height:52px;border-radius:50%;background:#fff}.pads p{font-size:15px;line-height:1.4}
 .keys{color:var(--soft);font-size:15px}
 @media(pointer:coarse){.keys{display:none}}@media(pointer:fine) and (min-width:900px){.pads{display:none}}
+.pads.always{display:flex!important}
 .score{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0}.score dt{font-size:14px;line-height:1.3;color:var(--soft)}.score dd{margin:2px 0 0;font:400 19px/1.2 "Dela Gothic One",sans-serif}.score>div{display:flex;flex-direction:column;justify-content:space-between}
 .nogl{padding:24px}
 
