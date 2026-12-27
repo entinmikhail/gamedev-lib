@@ -280,7 +280,7 @@ void main(){ vec3 g=vec3(sin(vL.y*13.+vL.z*8.),sin(vL.z*12.+vL.x*9.),sin(vL.x*14
       onTouch: () => { auto = null; root.dispatchEvent(new CustomEvent('touched', { bubbles: true })); },
       tick: dt => { if (!auto) return; t += dt * 0.17; auto(...path(Math.min(t, 1))); if (t >= 1) auto = null; } });
     if (!e) return noGL(root);
-    const path = k => [-4.6 + k * 6, 2.2 + Math.sin(k * 5.2) * 0.75 - k * 1.5];
+    const path = k => [-4.6 + k * 6, 3 + Math.sin(k * 5.2) * 0.75 - k * 1.5];
     along(e.stroke('boots'), k => [5.2 - k * 5.4, -1.9 + k * 2.6 + Math.sin(k * 4) * 0.5]);
     e.S.tool = 'ball'; const go = e.stroke('ball');
     if (calm) along(go, path, 200); else auto = go;
