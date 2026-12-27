@@ -83,7 +83,7 @@ GDL.articles = [
     box.innerHTML = `<div class="head f-${a.id}"><div class="wrap"><p>${GDL.sections.find(s => s[0] === a.section)[1]}</p><h1>${a.title}</h1><p class="lead">${a.lead}</p></div><div class="demo wide"><p class="load">Загружаю демку…</p></div></div><div class="body wrap"><p class="load">Загружаю текст…</p></div><div id="review" class="wrap"></div><div class="next"></div>`;
     GDL.reviewBar?.(a);
     const text = fetch(`articles/${a.id}.html`).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); });
-    text.then(h => { if (t === turn) { $('.body', box).innerHTML = h; next(a); } }, () => { if (t === turn) $('.body', box).innerHTML = '<p>Текст не загрузился. Обнови страницу.</p>'; });
+    text.then(h => { if (t === turn) { $('.body', box).innerHTML = h; next(a); GDL.comments?.(a); } }, () => { if (t === turn) $('.body', box).innerHTML = '<p>Текст не загрузился. Обнови страницу.</p>'; });
     try { await loadAll(a.files); if (t !== turn) return; const d = $('.demo', box); d.textContent = ''; live = GDL.demos[a.demo](d); GDL.live = live; }
     catch (e) { console.error(e); if (t === turn) $('.demo', box).innerHTML = '<p class="load">Демка не загрузилась. Обнови страницу.</p>'; }
   }
@@ -106,7 +106,7 @@ GDL.articles = [
     const a = GDL.articles.find(x => x.id === id);
     if (a) article(a); else if (id === 'admin') { show('admin'); document.title = 'Админка'; GDL.admin?.(); } else home();
   }
-  GDL.refresh = () => { const a = GDL.articles.find(x => x.id === now); if (!$('#home').hidden) cards(); if (a) { GDL.reviewBar?.(a); if ($('.next').innerHTML) next(a); } };
+  GDL.refresh = () => { const a = GDL.articles.find(x => x.id === now); if (!$('#home').hidden) cards(); if (a) { GDL.reviewBar?.(a); GDL.comments?.(a); if ($('.next').innerHTML) next(a); } };
   addEventListener('hashchange', route);
   addEventListener('DOMContentLoaded', route);
 }

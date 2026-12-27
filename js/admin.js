@@ -3,12 +3,13 @@
 //   decisions/<id>  решение по идее: verdict yes|no, reason
 //   articles/<id>   статус статьи, его видят все
 //   reviews/<id>    комментарий к доработке
+//   comments/<id>   свободный комментарий: on (idea:<id> или article:<id>), where (раздел статьи), mark good|bad, text
 //   access/admin    метка: кто её видит, у того есть права
 {
   const $ = (s, r = document) => r.querySelector(s), esc = GDL.esc, box = $('#admin');
   const NAMES = { graphics: 'Графика', design: 'Геймдизайн', network: 'Сеть', ai: 'ИИ', physics: 'Физика и анимация', sound: 'Звук', levels: 'Уровни и миры' };
   const REASONS = ['Банально', 'Скучно', 'Уже было', 'Слишком сложно'];
-  const S = { ready: false, off: '', ideas: null, dec: null, notes: {}, tab: 'ideas', last: null, busy: new Set() };
+  const S = { ready: false, off: '', ideas: null, dec: null, notes: {}, comments: [], tab: 'ideas', last: null, busy: new Set() };
   let db = null;
   const store = { get: k => { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
 
@@ -26,6 +27,7 @@
         db.collection('ideas').onSnapshot(q => { S.ideas = q.docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => a.order - b.order); render(); }, fail);
         db.collection('decisions').onSnapshot(q => { S.dec = Object.fromEntries(q.docs.map(d => [d.id, d.data()])); render(); }, fail);
         db.collection('reviews').onSnapshot(q => { S.notes = Object.fromEntries(q.docs.map(d => [d.id, d.data()])); render(); }, fail);
+        db.collection('comments').onSnapshot(q => { S.comments = q.docs.map(d => ({ ...d.data(), id: d.id })).sort((a, b) => (a.at < b.at ? -1 : 1)); for (const t of [...threads]) t.isConnected ? t.paint() : threads.delete(t); counts(); }, fail);
       }
       GDL.refresh(); render();
     }, fail);
@@ -39,6 +41,63 @@
   }
   let tt;
   function toast(t) { let e = $('#toast'); if (!e) { e = document.createElement('p'); e.id = 'toast'; e.setAttribute('role', 'status'); document.body.append(e); } e.textContent = t; e.className = 'on'; clearTimeout(tt); tt = setTimeout(() => { e.className = ''; }, 3500); }
+
+  // Комментарии. Один и тот же блок стоит под идеями, решениями и разделами статей.
+  // Список обновляется отдельно от формы, чтобы обновление из базы не стёрло набранный текст.
+  const threads = new Set();
+  const MARKS = { good: 'Интересно', bad: 'Неинтересно' };
+  const day = t => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleDateString('ru', { day: 'numeric', month: 'long' }); };
+  function thread(on, title, where = '', label = 'Комментировать') {
+    const el = document.createElement('div'), key = `comment-${on}-${where}`, uid = 'cm-' + Math.random().toString(36).slice(2, 8);
+    el.className = 'thread'; el.innerHTML = '<ul></ul><div class="slot"></div>';
+    const ul = el.firstChild, slot = el.lastChild;
+    let editing = null;
+    el.paint = () => {
+      ul.innerHTML = S.comments.filter(c => c.on === on && (c.where || '') === where).map(c => `<li>${MARKS[c.mark] ? `<b class="m-${c.mark}">${MARKS[c.mark]}</b>` : ''}${c.text ? `<p>${esc(c.text)}</p>` : ''}<div><span>${day(c.at)}</span><button type="button" data-edit="${esc(c.id)}">Изменить</button><button type="button" data-del="${esc(c.id)}">Удалить</button></div></li>`).join('');
+    };
+    const read = () => { try { return JSON.parse(store.get(key)) || {}; } catch { return {}; } };
+    const close = () => { editing = null; slot.innerHTML = `<button type="button" class="add">${label}</button>`; };
+    const open = (v, focus) => {
+      slot.innerHTML = `<form><div class="marks">${Object.entries(MARKS).map(([m, t]) => `<label><input type="checkbox" id="${uid}-${m}" value="${m}"${v.mark === m ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div><label for="${uid}-t">Комментарий</label><textarea id="${uid}-t" rows="3"></textarea><div class="row"><button class="btn main">Сохранить</button><button type="button" class="btn" data-cancel>Отмена</button></div></form>`;
+      const t = $('textarea', slot); t.value = v.text || ''; if (focus) t.focus();
+    };
+    const values = () => ({ mark: $('input:checked', slot)?.value || '', text: $('textarea', slot).value.trim() });
+    slot.addEventListener('input', e => {
+      if (e.target.type === 'checkbox' && e.target.checked) for (const i of slot.querySelectorAll('input')) if (i !== e.target) i.checked = false;
+      if (!editing) store.set(key, JSON.stringify(values()));
+    });
+    slot.addEventListener('submit', async e => {
+      e.preventDefault(); const v = values(), b = $('.main', slot), old = editing;
+      if (!v.mark && !v.text) return toast('Напиши что-нибудь или выбери отметку.');
+      const now = new Date().toISOString(), id = old?.id || Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      b.disabled = true;
+      const ok = await write('comments/' + id, { on, title, where, ...v, at: old?.at || now, ...(old ? { edited: now } : {}) });
+      b.disabled = false; if (!ok) return;
+      if (!old) store.set(key, ''); close(); toast('Комментарий сохранён.');
+    });
+    el.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.className === 'add') open(read(), true);
+      if ('cancel' in b.dataset) { if (!editing) store.set(key, ''); close(); }
+      if (b.dataset.edit) { const c = S.comments.find(c => c.id === b.dataset.edit); if (c) { open(c, true); editing = c; } }
+      if (b.dataset.del) { if (b.dataset.sure) write('comments/' + b.dataset.del); else { b.dataset.sure = 1; b.textContent = 'Точно удалить?'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Удалить'; }, 4000); } }
+    });
+    const d = read(); if (d.text || d.mark) open(d); else close();
+    el.paint(); threads.add(el); return el;
+  }
+  const plural = n => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'комментарий' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'комментария' : 'комментариев'}`;
+  function counts() { for (const e of box.querySelectorAll('[data-count]')) { const n = S.comments.filter(c => c.on === e.dataset.count).length; e.textContent = n ? plural(n) : ''; } }
+
+  // В статье: под демкой, под каждым разделом и общий в конце
+  GDL.comments = a => {
+    const body = $('#article .body'); if (!GDL.isAdmin || !body || !body.querySelector('h2') || body.dataset.threads) return;
+    body.dataset.threads = 1; const on = 'article:' + a.id, put = (where, before) => { const t = thread(on, a.title, where, `Комментировать: ${where.toLowerCase()}`); before ? before.before(t) : body.append(t); };
+    const heads = [...body.querySelectorAll('h2')];
+    body.prepend(thread(on, a.title, 'Демка', 'Комментировать: демка'));
+    put('Вступление', heads[0]);
+    heads.forEach((h, i) => put(h.textContent, heads[i + 1]));
+    const all = document.createElement('section'); all.className = 'whole'; all.innerHTML = '<h3>Статья в целом</h3>'; all.append(thread(on, a.title, '', 'Комментировать статью')); body.append(all);
+  };
 
   const queue = () => S.ideas.filter(i => !S.dec[i.id]);
   async function decide(id, verdict) {
@@ -78,7 +137,7 @@
     if (!S.ideas || !S.dec) { p.innerHTML = '<p>Загружаю идеи…</p>'; return; }
     const q = queue(), top = q[0];
     if (!p.firstElementChild?.classList.contains('deck')) {
-      p.innerHTML = `<div class="deck"><div class="why" aria-live="polite"></div><div class="pile"></div><div class="acts"><button type="button" class="no" data-v="no">Нет</button><button type="button" class="undo" data-undo>Вернуть</button><button type="button" class="yes" data-v="yes">Пишем</button></div><p class="tip">Свайп вправо: пишем статью. Влево: не нужна. На клавиатуре работают стрелки.</p></div>`;
+      p.innerHTML = `<div class="deck"><div class="why" aria-live="polite"></div><div class="pile"></div><div class="acts"><button type="button" class="no" data-v="no">Нет</button><button type="button" class="undo" data-undo>Вернуть</button><button type="button" class="yes" data-v="yes">Пишем</button></div><div class="say"></div><p class="tip">Свайп вправо: пишем статью. Влево: не нужна. На клавиатуре работают стрелки.</p></div>`;
       shown = null;
     }
     const key = top ? top.id + '|' + (q[1]?.id || '') : 'empty';
@@ -87,6 +146,7 @@
       $('.pile', p).innerHTML = top
         ? `${q[1] ? `<div class="idea under s-${esc(q[1].section)}" aria-hidden="true">${cardHTML(q[1])}</div>` : ''}<div class="idea s-${esc(top.section)}" data-id="${esc(top.id)}">${cardHTML(top)}<i class="stamp y">Пишем</i><i class="stamp n">Нет</i></div>`
         : `<div class="empty"><h2>${S.ideas.length ? 'Колода разобрана' : 'Идей пока нет'}</h2><p>${S.ideas.length ? 'Все решения лежат во вкладке «Решения», их можно изменить.' : 'Новые карточки появятся здесь сами.'}</p></div>`;
+      $('.say', p).replaceChildren(...(top ? [thread('idea:' + top.id, top.title, '', 'Комментировать эту идею')] : []));
       if (q[1]) $('.under', p).inert = true;
       if (top) swipe($('.idea:not(.under)', p));
     }
@@ -119,14 +179,17 @@
   // Статьи
   const NOW = { published: 'Опубликована', rework: 'На доработке', rejected: 'Отклонена' };
   function list(p) {
-    p.innerHTML = `<ul class="arts">${GDL.articles.map(a => { const st = GDL.status[a.id]?.status, n = S.notes[a.id]?.note; return `<li class="f-${a.id}"><div><b>${a.title}</b><p>${NOW[st] || 'Ждёт твоей проверки'}${st === 'rework' && n ? `: ${esc(n)}` : ''}</p></div><a class="btn" href="#${a.id}">${st ? 'Открыть' : 'Прочитать и решить'}</a></li>`; }).join('')}</ul><p class="tip">Кнопки «Опубликовать», «На доработку» и «Отклонить» стоят в конце самой статьи. Пока статья не опубликована, другие люди с аккаунтом claude.ai не увидят её на главной. Это не защита: тексты лежат в открытом репозитории.</p>`;
+    p.innerHTML = `<ul class="arts">${GDL.articles.map(a => { const st = GDL.status[a.id]?.status, n = S.notes[a.id]?.note; return `<li class="f-${a.id}"><div><b>${a.title}</b><p>${NOW[st] || 'Ждёт твоей проверки'}${st === 'rework' && n ? `: ${esc(n)}` : ''}</p><p data-count="article:${a.id}"></p></div><a class="btn" href="#${a.id}">${st ? 'Открыть' : 'Прочитать и решить'}</a></li>`; }).join('')}</ul><p class="tip">Комментировать можно каждый раздел прямо внутри статьи. Кнопки «Опубликовать», «На доработку» и «Отклонить» стоят в конце самой статьи. Пока статья не опубликована, другие люди с аккаунтом claude.ai не увидят её на главной. Это не защита: тексты лежат в открытом репозитории.</p>`; counts();
   }
 
   function log(p) {
     if (!S.ideas || !S.dec) return;
+    const sig = JSON.stringify([S.dec, S.ideas.map(i => i.id)]); if (shown === sig) return; shown = sig;
     const all = Object.entries(S.dec).sort((a, b) => (a[1].at < b[1].at ? 1 : -1));
-    const part = (v, t) => { const l = all.filter(([, d]) => d.verdict === v); return `<section><h2>${t}: ${l.length}</h2>${l.length ? `<ul>${l.map(([id, d]) => `<li><span>${esc(d.title)}${d.reason ? ` <em>${esc(d.reason)}</em>` : ''}</span><button type="button" class="btn" data-back="${esc(id)}">Вернуть в колоду</button></li>`).join('')}</ul>` : '<p>Пока пусто.</p>'}</section>`; };
-    p.innerHTML = `<div class="log">${part('yes', 'Пишем')}${part('no', 'Не нужны')}</div>`;
+    const idea = id => { const i = S.ideas.find(i => i.id === id); return i ? `<p>${esc(i.hook)}</p><p>${(i.sources || []).filter(s => /^https:\/\//.test(s.url)).map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>`).join('<br>')}</p>` : ''; };
+    const part = (v, t) => { const l = all.filter(([, d]) => d.verdict === v); return `<section><h2>${t}: ${l.length}</h2>${l.length ? `<ul>${l.map(([id, d]) => `<li><details><summary>${esc(d.title)}${d.reason ? ` <em>${esc(d.reason)}</em>` : ''}</summary>${idea(id)}</details><div class="say" data-on="${esc(id)}" data-title="${esc(d.title)}"></div><button type="button" class="btn" data-back="${esc(id)}">Вернуть в колоду</button></li>`).join('')}</ul>` : '<p>Пока пусто.</p>'}</section>`; };
+    p.innerHTML = `<p class="tip">Нажми на название, чтобы вспомнить, о чём идея.</p><div class="log">${part('yes', 'Пишем')}${part('no', 'Не нужны')}</div>`;
+    for (const e of p.querySelectorAll('[data-on]')) e.append(thread('idea:' + e.dataset.on, e.dataset.title));
   }
 
   box.addEventListener('click', async e => {
