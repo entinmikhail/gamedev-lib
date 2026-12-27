@@ -1,0 +1,54 @@
+<p>В файтинге удар готовится десятую долю секунды, а сигнал до соперника может идти столько же. Ждать нельзя, но и показать неправду нельзя: на обоих экранах должен быть один и тот же бой. Откат решает это нагло. Игра угадывает, что нажал соперник, и если ошиблась, переписывает прошлое.</p>
+<div class="try"><p>Сначала подерись по-старому: каждая кнопка ждёт, пока её увидит соперник. Потом включи откат на том же пинге.</p><button type="button" class="btn main" data-preset='{"mode":"delay","ping":200,"jitter":0}'>Задержка ввода</button><button type="button" class="btn" data-preset='{"mode":"rollback","ping":200,"jitter":0,"delay":2}'>Откат</button></div>
+
+<h2>Старый способ: ждать всех</h2>
+<p>Обе машины считают один и тот же бой, и кадр можно посчитать, только когда известны обе кнопки. Поэтому твоё нажатие придерживают на время пути. Удар вылетает поздно, пальцы это чувствуют, и отработанные комбо разваливаются. А если пакет опоздал сильнее обычного, бой просто замирает.</p>
+<div class="try"><p>Ровный пинг ещё терпим. Теперь пусть он скачет.</p><button type="button" class="btn main" data-preset='{"mode":"delay","ping":120,"jitter":120}'>Задержка и скачки</button><button type="button" class="btn" data-preset='{"mode":"rollback","ping":120,"jitter":120,"delay":2}'>Откат и скачки</button></div>
+
+<h2>Новый способ: угадать и исправить</h2>
+<p>Догадка самая ленивая из возможных: <a href="https://words.infil.net/w02-netcode-p4.html">соперник продолжает держать то же, что держал</a>. Звучит глупо, но кадров в секунде шестьдесят, а кнопки человек меняет всего несколько раз. По оценке автора разбора Infil, такая догадка верна примерно в 95% случаев.</p>
+<p>Когда приходит настоящее нажатие и оно не совпало, игра делает три вещи за один кадр:</p>
+<ol>
+  <li>загружает сохранённое состояние того момента, где ошиблась;</li>
+  <li>подставляет верную кнопку;</li>
+  <li>проигрывает все кадры до настоящего, не показывая их.</li>
+</ol>
+<div class="try"><p>На ленте под ареной белые кадры это догадки, красные это ошибки, которые пришлось пересчитать. Красный контур показывает, где соперник стоял до исправления.</p><button type="button" class="btn main" data-preset='{"mode":"rollback","ping":300,"delay":1,"jitter":0,"ghost":true,"slow":true}'>Рассмотреть в замедлении</button></div>
+<pre><code>function onRemoteInput(frame, input) {
+  confirmed[frame] = input;
+  if (frame &gt;= now || used[frame] === input) return;   // угадали, делать нечего
+
+  let state = saved[frame];
+  for (let f = frame; f &lt; now; f++) {
+    used[f] = confirmed[f] ?? lastConfirmed();
+    state = step(state, mine[f], used[f]);             // без звука и картинки
+    saved[f + 1] = state;
+  }
+  current = state;
+}</code></pre>
+
+<h2>Что игрок всё-таки замечает</h2>
+<p>Чужой удар иногда начинается не с начала: первые кадры замаха <a href="https://words.infil.net/w02-netcode-p4.html">съедены дорогой</a>. На большом пинге соперник ещё и слегка перескакивает. Чтобы скачков было меньше, небольшую задержку оставляют и при откате. В Killer Instinct и Injustice 2 она <a href="https://words.infil.net/w02-netcode-p4.html">всегда равна трём кадрам</a>.</p>
+<div class="try"><p>Подвигай ползунок «Задержка ввода при откате». Чем он больше, тем реже откаты и тем вязче удар.</p><button type="button" class="btn main" data-preset='{"mode":"rollback","ping":200,"delay":0,"slow":false}'>Задержка 0</button><button type="button" class="btn" data-preset='{"mode":"rollback","ping":200,"delay":6,"slow":false}'>Задержка 6</button></div>
+
+<h2>Восемь человеко-лет на один патч</h2>
+<p>Mortal Kombat X вышла без отката, и его добавляли уже потом. По данным Infil, это заняло <a href="https://words.infil.net/w02-netcode-p5.html">около восьми человеко-лет за десять месяцев</a>. Дело не в сети. Игра должна уметь сохранить себя целиком, загрузить и <a href="https://edgegap.com/blog/game-backend-deep-dive-mortal-kombat-x-injustice-2-rollback">посчитать до восьми кадров за время одного</a>. Первая версия с откатом тратила на кадр 30 миллисекунд, а можно не больше 16,66.</p>
+<p>Отдельная боль это <a href="https://words.infil.net/w02-netcode-p5.html">звук и эффекты</a>. Если крик уже прозвучал, а удара после пересчёта не было, назад его не забрать.</p>
+
+<h2>История отката</h2>
+<ol class="time">
+  <li><b class="y">2006</b><p>Тони Кэннон, один из основателей турнира Evo, недоволен сетевой игрой в переиздании Street Fighter II: Hyper Fighting и <a href="https://en.wikipedia.org/wiki/GGPO">пишет GGPO</a>.</p></li>
+  <li><b class="y">2011</b><p>На GGPO выходит <a href="https://en.wikipedia.org/wiki/GGPO">Street Fighter III: 3rd Strike Online Edition</a>.</p></li>
+  <li><b class="y">2018</b><p>NetherRealm <a href="https://gdcvault.com/play/1025471/8-Frames-in-16ms-Rollback">рассказывает на GDC</a>, как переделывала Mortal Kombat X и Injustice 2.</p></li>
+  <li><b class="y">2019</b><p>Кэннон <a href="https://en.wikipedia.org/wiki/GGPO">открывает код GGPO</a> под лицензией MIT. Тогда же Kotaku пишет, что в Японии <a href="https://kotaku.com/how-fighting-game-developers-can-improve-online-play-1840050654">с откатом не спешат</a>: страна небольшая, и там хватает задержки ввода.</p></li>
+  <li><b class="y">2021</b><p>Arc System Works выпускает <a href="https://techraptor.net/gaming/opinions/guilty-gear-strive-changed-fighting-games-rollback-netcode">Guilty Gear Strive с откатом</a>, о котором просили фанаты.</p></li>
+</ol>
+
+<h2>С чего начать в своей игре</h2>
+<ul>
+  <li>Сделай шаг игры чистой функцией: состояние и кнопки на входе, новое состояние на выходе. Без таймеров, случайности и чтения экрана.</li>
+  <li>Случайность храни внутри состояния, иначе после отката выпадет другое число.</li>
+  <li>Проверяй себя тестом: откатывай каждый кадр даже без сети и сравнивай результат. В демке такой тест тоже есть.</li>
+  <li>Решай это в начале. Встроить откат в готовую игру намного дороже.</li>
+</ul>
+<p>Откат хорош, когда игроков двое и мир маленький. Шутеры прячут пинг иначе, об этом есть <a href="#netcode">отдельная статья с ареной</a>.</p>
